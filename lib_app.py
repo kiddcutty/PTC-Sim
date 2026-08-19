@@ -6,18 +6,18 @@
 import logging
 import logging.handlers
 from subprocess import check_output
-from ConfigParser import RawConfigParser
+from configparser import RawConfigParser
 
 # Import conf data
 config = RawConfigParser()
 config.read('app_config.dat')
 
 APP_NAME = config.get('application', 'app_name')
-REFRESH_TIME = int(config.get('application', 'refresh_time'))
-WEB_EXPIRE = int(config.get('application', 'web_expire'))
+REFRESH_TIME = int(config.get('application', 'refresh_time').split(';')[0].strip())
+WEB_EXPIRE = int(config.get('application', 'web_expire').split(';')[0].strip())
 
-LOG_LEVEL = int(config.get('logging', 'level'))
-LOG_SIZE = int(config.get('logging', 'max_file_size')) 
+LOG_LEVEL = (config.get('logging', 'level'))
+LOG_SIZE = (config.get('logging', 'max_file_size')) 
 LOG_FILES = config.get('logging', 'num_files')
 
 # Module level loggers, Declared here and defined at the end of this file.
@@ -82,7 +82,7 @@ def dep_install(module_name):
 
     prompt = module_name + ' is required. '
     prompt += 'Install with "' + install_str + '"? (Y/n): '
-    do_install = raw_input(prompt)  
+    do_install = input(prompt)  
 
     if do_install == 'Y':
         print('Installing... Please wait.')

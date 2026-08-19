@@ -4,13 +4,13 @@
     Author: Dustin Fast, 2018
 """
 
-import Queue
+import queue
 import multiprocessing
 from time import sleep
 from json import loads
 from threading import Thread
 from datetime import datetime
-from ConfigParser import RawConfigParser
+from configparser import RawConfigParser
 from math import degrees, radians, sin, cos, atan2
 
 from lib_app import track_log
@@ -25,7 +25,7 @@ TRACK_RAILS = config.get('track', 'track_rails')
 TRACK_LOCOS = config.get('track', 'track_locos')
 TRACK_BASES = config.get('track', 'track_bases')
 SPEED_UNITS = config.get('track', 'speed_units')
-CONN_TIMEOUT = int(config.get('track', 'component_timeout'))
+CONN_TIMEOUT = int(config.get('track', 'component_timeout').split(';')[0].strip())
 
 
 ############################
@@ -58,7 +58,7 @@ class DeviceSim(object):
         """ Stops the simulation threads.
         """
         if self.running:
-            print('* Stopped sim thread ' + self.label)
+            print(('* Stopped sim thread ' + self.label))
             self.running = False  # Thread poison pill
             [t.join(timeout=REFRESH_TIME) for t in self._threads]
 
@@ -94,13 +94,13 @@ class TrackDevice(object):
     def connected(self):
         """ Returns True iff at least one of the device's connections is active.
         """
-        if [c for c in self.conns.values() if c.connected()]:
+        if [c for c in list(self.conns.values()) if c.connected()]:
             return True
 
     def disconnect(self):
         """ Sets all the devices connections to an unconnected status.
         """
-        [c.disconnect() for c in self.conns.values()]
+        [c.disconnect() for c in list(self.conns.values())]
 
 
 #################
@@ -170,7 +170,7 @@ class Loco(TrackDevice):
                 [c.disconnect for c in self.conns]
                 return
             try:
-                for conn_label, base_id in bases.iteritems():
+                for conn_label, base_id in bases.items():
                     self.conns[conn_label].connect(self.track.bases[base_id])
             except KeyError:
                 err_str = ' - Invalid connection or base ID in bases param.'
@@ -328,7 +328,7 @@ class Track(object):
                 raise Exception('Malformed ' + track_file + ': Key Error.')
 
             self.mileposts[mp] = Location(mp, lat, lng)
-            coverage = [b for b in self.bases.values() 
+            coverage = [b for b in list(self.bases.values()) 
                         if b.covers_location(self.mileposts[mp])]
             self.mileposts[mp].covered_by = coverage
 
@@ -336,7 +336,7 @@ class Track(object):
         self.marker_linear = [m for m in sorted(self.mileposts.keys())]
         self.marker_linear_rev = self.marker_linear[::-1]
         sorted_objs = [m for m in 
-                       sorted(self.mileposts.values(), key=lambda x: x.marker)]
+                       sorted(list(self.mileposts.values()), key=lambda x: x.marker)]
         self.mileposts_sorted = sorted_objs
 
         # Populate Locomotive objects (self.locos) from locos_file
@@ -352,7 +352,7 @@ class Track(object):
                 try:
                     loco_location = self.mileposts[mp]
                 except KeyError:
-                    print(self.mileposts[0])
+                    print((self.mileposts[0]))
                     raise Exception('Invalid milepost encountered: ' + str(mp))
 
                 loco_id = str(loco['id'])  # Ensure string ID
@@ -491,17 +491,17 @@ class TrackSim(multiprocessing.Process):
         # These devices exists "on" the track and simulate their own 
         # operation.
         # TODO: Bases, Waysides, etc
-        for l in track.locos.values():
+        for l in list(track.locos.values()):
             l.sim.start()
         
         # Update sim time multiplier if needed
         while True:
             try:
                 time_iplier = self.timeq.get(timeout=.1)
-                for l in track.locos.values():
+                for l in list(track.locos.values()):
                     l.sim.time_iplier = time_iplier
                 track_log.info('Time Multiplier Set: ' + str(time_iplier))
-            except Queue.Empty:
+            except queue.Empty:
                 pass
 
             # debug
@@ -587,7 +587,7 @@ class TrackSim(multiprocessing.Process):
                     makeup_dist = dist
 
                     # Determine base stations in range of current position
-                    loco.bases_inrange = [b for b in loco.track.bases.values()
+                    loco.bases_inrange = [b for b in list(loco.track.bases.values())
                                           if b.covers_location(loco.coords)]
 
     @staticmethod
@@ -602,7 +602,7 @@ class TrackSim(multiprocessing.Process):
 
             # Drop all out of range base connections and keep alive existing
             # in-range connections
-            lconns = loco.conns.values()
+            lconns = list(loco.conns.values())
             for conn in [c for c in lconns if c.connected() is True]:
                 if conn.conn_to not in loco.bases_inrange:
                     conn.disconnect()
@@ -640,7 +640,7 @@ class TrackSim(multiprocessing.Process):
                 cad_msg = None
                 try:
                     cad_msg = conn.fetch(loco.emp_addr)
-                except Queue.Empty:
+                except queue.Empty:
                     break  # No msgs (or no more msgs) to receive.
                 except Exception as e:
                     track_log.warn(loco.name + ' fetch failed: ' + str(e))

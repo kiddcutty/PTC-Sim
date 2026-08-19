@@ -9,7 +9,7 @@
     Author: Dustin Fast, 2018
 """
 
-import Queue
+import queue
 import socket
 import datetime
 from time import sleep
@@ -17,7 +17,7 @@ from binascii import crc32
 from threading import Thread
 from struct import pack, unpack
 from multiprocessing import Process
-from ConfigParser import RawConfigParser
+from configparser import RawConfigParser
 
 from lib_app import broker_log
 from lib_app import REFRESH_TIME
@@ -27,11 +27,11 @@ config = RawConfigParser()
 config.read('app_config.dat')
 BROKER = config.get('messaging', 'broker')
 BOS_EMP = config.get('messaging', 'bos_emp_addr')
-SEND_PORT = int(config.get('messaging', 'send_port'))
-FETCH_PORT = int(config.get('messaging', 'fetch_port'))
-MAX_MSG_SIZE = int(config.get('messaging', 'max_msg_size'))
-NET_TIMEOUT = float(config.get('messaging', 'network_timeout'))
-MSG_INTERVAL = float(config.get('messaging', 'msg_interval'))
+SEND_PORT = (config.get('messaging', 'send_port'))
+FETCH_PORT = (config.get('messaging', 'fetch_port'))
+MAX_MSG_SIZE = (config.get('messaging', 'max_msg_size'))
+NET_TIMEOUT = int(config.get('messaging', 'network_timeout').split(';')[0].strip())
+MSG_INTERVAL = (config.get('messaging', 'msg_interval'))
 LOCO_EMP_PREFIX = config.get('messaging', 'loco_emp_prefix')
 
 # Set default timeout for all sockets, including importers of this library
@@ -76,14 +76,14 @@ class Message(object):
         payload = msg_tuple[3]
         payload_str = str(payload)
 
-        # Calculate body size (i.e. payload length + room for the 32 bit CRC)
+        # Calculate body size (i.e. payload length + room for the 32-bit CRC)
         body_size = 4 + len(payload_str)
 
         # Calculate size of variable portion of the "Variable Header",
         # i.e. len(source and destination strings) + null terminators.
         var_headsize = len(sender_addr) + len(dest_addr) + 2
 
-        # Build the raw msg msg using struct.pack, noting that
+        # Build the raw msg using struct.pack, noting that
         #   B = unsigned char, 8 bits
         #   H = unsigned short, 16 bits
         #   I = unsigned int, 32 bits
@@ -300,7 +300,7 @@ class Client(object):
 
         msg = None
         if resp == 'EMPTY':
-            raise Queue.Empty  # No msg available to fetch
+            raise queue.Empty  # No msg available to fetch
         else:
             msg = Message(resp.decode('hex'))  # Response is the msg
 
@@ -313,7 +313,7 @@ def get_6000_msg(loco):
         """ Returns a well-formed 6000 (loco status) msg for the given loco.
         """
         con_str = str({k: v.conn_to.ID for (k, v)
-                       in loco.conns.iteritems()
+                       in loco.conns.items()
                        if v.connected() is True})
                        
         status = {'loco': loco.ID,
@@ -385,7 +385,7 @@ class Receiver(Thread):
 
             # Add msg to outgoing queue dict, keyed by dest_addr
             if not self.outgoing_queues.get(msg.dest_addr):
-                self.outgoing_queues[msg.dest_addr] = Queue.Queue()
+                self.outgoing_queues[msg.dest_addr] = queue.Queue()
             self.outgoing_queues[msg.dest_addr].put(msg)
             log_str = 'Msg served: ' + msg.sender_addr + ' '
             log_str += 'to ' + msg.dest_addr

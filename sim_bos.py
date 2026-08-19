@@ -16,7 +16,7 @@ from random import randrange
 from threading import Thread
 from multiprocessing import Process
     
-from lib_messaging import MsgBroker, Client, Queue
+from lib_messaging import MsgBroker, Client, queue
 from lib_messaging import BOS_EMP
 from lib_app import bos_log, dep_install
 from lib_app import APP_NAME, REFRESH_TIME, WEB_EXPIRE
@@ -178,7 +178,7 @@ class BOS(Thread):
         self.broker_sim = MsgBroker()
 
         # Each BOS gets it's own Track Sim. Note: The track sim has a
-        # multiprocessing queue so we can send it the time multipliplier.
+        # multiprocessing queue so we can send it the time multiplier.
         self.track_sim = TrackSim()
 
     def set_tplier(self, time_iplier):
@@ -250,7 +250,7 @@ class Web(Process):
 
 # Starts web interface. BOS "sandboxes" are started on each client connection.
 if __name__ == '__main__':
-    print("-- " + APP_NAME + ": Back Office Server - CTRL + C quits --\n")
+    print(("-- " + APP_NAME + ": Back Office Server - CTRL + C quits --\n"))
     sleep(.2)  # Ensure welcome statment before flask output
 
     # Start the web interface as a subprocess.
@@ -258,7 +258,7 @@ if __name__ == '__main__':
     web_thread.start()
 
     while True:
-        uinput = raw_input('')
+        uinput = input('')
 
         if uinput == 'exit':
             print('Stopping...')

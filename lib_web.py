@@ -164,11 +164,11 @@ def get_locos_table(track):
 
     timenow = datetime.now()
     delta = timedelta(seconds=CONN_TIMEOUT)  # TODO: Move timeout to Connection
-    for loco in sorted(track.locos.values(), key=lambda x: x.ID):
+    for loco in sorted(list(track.locos.values()), key=lambda x: x.ID):
         # Connection interface row values and css class
         one_flag = False  # denotes at least one conn up
         conn_disp = {UP: [], DOWN: [], WARN: []}
-        for c in loco.conns.values():
+        for c in list(loco.conns.values()):
             conn_html_id = loco.name + ' ' + c.ID
             if c.conn_to:
                 shuffle_data[conn_html_id] = c.conn_to.ID
@@ -201,7 +201,7 @@ def get_locos_table(track):
         shuffle_data[lastseen_html_id] = lastseen
 
         # Begin building inner table --
-        inner = WebTable(col_headers=[c for c in loco.conns.keys()])
+        inner = WebTable(col_headers=[c for c in list(loco.conns.keys())])
 
         # -- Connection status row
         connrow_cells = [cell(conn[1], 1, UP, conn[0]) for conn in conn_disp[UP]]
@@ -226,7 +226,7 @@ def get_loco_connlines(track, loco):
     """
     # Build loco to base connection lines
     loco_connlines = []
-    for conn in [c for c in loco.conns.values() if c.connected()]:
+    for conn in [c for c in list(loco.conns.values()) if c.connected()]:
         linepath = []
         linepath.append({'lat': conn.conn_to.coords.lat,
                          'lng': conn.conn_to.coords.long})
@@ -287,7 +287,7 @@ def get_status_map(track, tracklines, loco=None):
     if loco:
         locos = [loco]
     else:
-        locos = track.locos.values()
+        locos = list(track.locos.values())
 
     for l in locos:
         # Infobox contents
@@ -304,7 +304,7 @@ def get_status_map(track, tracklines, loco=None):
         status = GREEN
         if not l.connected():
             status = RED
-        elif [c for c in l.conns.values() if not c.connected()]:
+        elif [c for c in list(l.conns.values()) if not c.connected()]:
             status = ORANGE
 
         # Determine heading to nearest 45 degree angle, for marker rotation
@@ -321,7 +321,7 @@ def get_status_map(track, tracklines, loco=None):
         map_markers.append(marker)
 
     # -- Bases:
-    for base in track.bases.values():
+    for base in list(track.bases.values()):
         # Infobox contents
         tbl_headers = ['Location', 'Last Seen']
         info_tbl = WebTable(col_headers=tbl_headers, title=base.name)
@@ -349,7 +349,7 @@ def get_status_map(track, tracklines, loco=None):
         center = (loco.coords.lat, loco.coords.long)
     # Else, center map on the centroid of all base station coords
     else:
-        x, y = zip(*base_points)
+        x, y = list(zip(*base_points))
         center = (max(x) + min(x)) / 2.0, (max(y) + min(y)) / 2.0
 
     status_map = Map(identifier='status_map',
